@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="استوديو الأنمي — برنامج مستقل لصناعة مقاطع أنمي حقيقية بالحركة والصوت بوضع سريع ووضع استوديو من ٦ خطوات وقفل ثبات للشخصيات.">
+  <meta name="theme-color" content="#0f131a">
+  <title>استوديو الأنمي — Anime Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232dd4bf'/%3E%3Cpath d='M12 10l10 6-10 6V10z' fill='%23042521'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect x="2.5" y="4.5" width="19" height="15" rx="3.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M10 9.2L15.4 12L10 14.8V9.2Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title" data-i18n="appTitle">استوديو الأنمي</h1>
+        <p class="brand-sub" data-i18n="appSubtitle">صناعة مقاطع أنمي حقيقية بالحركة والصوت</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="control-group">
+        <label class="inline-label" for="styleSelect" data-i18n="style">الأسلوب</label>
+        <select id="styleSelect" aria-label="Style"></select>
+        <button id="openStyleModal" class="btn subtle sm" type="button" data-i18n="stylePreviewBtn">مرجع الأسلوب</button>
+      </div>
+
+      <label class="toggle-pill" for="autoEmbedToggle">
+        <input type="checkbox" id="autoEmbedToggle" checked>
+        <span class="toggle-track" aria-hidden="true"></span>
+        <span data-i18n="autoEmbed">تضمين مقاطع سابقة</span>
+      </label>
+
+      <button id="openApiModal" class="btn subtle sm" type="button">
+        <span id="apiStatusDot" class="status-dot local" aria-hidden="true"></span>
+        <span id="apiStatusText" data-i18n="apiLocal">وضع محلي</span>
+      </button>
+
+      <button id="langToggle" class="btn ghost sm" type="button">English</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Workspace Sections">
+    <button class="tab active" data-tab="quick" role="tab" aria-selected="true" type="button">
+      <span class="tab-icon" aria-hidden="true">⚡</span>
+      <span data-i18n="tabQuick">سريع</span>
+    </button>
+    <button class="tab" data-tab="studio" role="tab" aria-selected="false" type="button">
+      <span class="tab-icon" aria-hidden="true">🎞️</span>
+      <span data-i18n="tabStudio">استوديو</span>
+    </button>
+    <button class="tab" data-tab="characters" role="tab" aria-selected="false" type="button">
+      <span class="tab-icon" aria-hidden="true">👥</span>
+      <span data-i18n="tabCharacters">الشخصيات</span>
+      <span class="count-pill" id="countChars">0</span>
+    </button>
+    <button class="tab" data-tab="requests" role="tab" aria-selected="false" type="button">
+      <span class="tab-icon" aria-hidden="true">📥</span>
+      <span data-i18n="tabRequests">الطلبات</span>
+      <span class="count-pill" id="countRequests">0</span>
+    </button>
+    <button class="tab" data-tab="clips" role="tab" aria-selected="false" type="button">
+      <span class="tab-icon" aria-hidden="true">🎥</span>
+      <span data-i18n="tabClips">مقاطعي</span>
+      <span class="count-pill" id="countClips">0</span>
+    </button>
+  </nav>
+
+  <main class="workspace">
+    <!-- الوضع السريع -->
+    <section id="tab-quick" class="panel active" role="tabpanel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="quickTitle">مشهد سريع: وصف واحد ← مقطع فيديو بالحركة والصوت</h2>
+          <p class="subtitle" data-i18n="quickSubtitle">صف مشهدك، اختر الشخصيات إن وجدت (تُنسخ ملفاتها داخل الطلب كمرجع هوية ثابت)، ثم أرسل للتنفيذ.</p>
+        </div>
+      </div>
+
+      <div class="form-stack">
+        <label class="field">
+          <span data-i18n="sceneDesc">وصف المشهد والحركة</span>
+          <textarea id="quickDesc" rows="4" data-i18n-ph="sceneDescPh" placeholder="مثال: شخصية تقف على شرفة مضاءة بنور الغروب…"></textarea>
+        </label>
+
+        <label class="field">
+          <span data-i18n="audioDesc">الصوت والحوار والموسيقى (اختياري)</span>
+          <input id="quickAudio" type="text" data-i18n-ph="audioDescPh" placeholder="مثال: صوت نسيم لطيف، موسيقى بيانو دافئة، حوار قصير…">
+        </label>
+
+        <div class="field-grid cols-5">
+          <label class="field">
+            <span data-i18n="duration">المدة (ثوانٍ)</span>
+            <input id="quickDuration" type="number" min="3" max="45" value="10">
+          </label>
+          <label class="field">
+            <span data-i18n="aspect">الأبعاد</span>
+            <select id="quickAspect">
+              <option value="16:9">16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="1:1">1:1</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="cameraFraming">تكوين اللقطة</span>
+            <select id="quickFraming"></select>
+          </label>
+          <label class="field">
+            <span data-i18n="cameraMotion">حركة الكاميرا</span>
+            <select id="quickMotion"></select>
+          </label>
+          <label class="field">
+            <span data-i18n="lightingMood">الظلال والإضاءة</span>
+            <select id="quickLighting"></select>
+          </label>
+        </div>
+
+        <fieldset class="picker-box">
+          <legend data-i18n="pickChars">الشخصيات في المشهد (تُنسخ ملفاتها نسخة مستقلة داخل الطلب)</legend>
+          <div id="quickChars" class="char-picker"></div>
+        </fieldset>
+
+        <div id="quickSafe" class="safe-box hidden" role="alert"></div>
+
+        <div class="action-bar">
+          <button id="quickSubmit" class="btn primary lg" type="button">
+            <span aria-hidden="true">🚀</span>
+            <span data-i18n="sendGen">أرسل للتنفيذ</span>
+          </button>
+          <div class="divider-v" aria-hidden="true"></div>
+          <button id="quickAddChar" class="btn" type="button">
+            <span aria-hidden="true">➕</span>
+            <span data-i18n="addChar">توليد شخصية</span>
+          </button>
+          <label class="btn file-btn">
+            <span aria-hidden="true">📷</span>
+            <span data-i18n="photoChar">تحويل صورة إلى شخصية</span>
+            <input id="quickPhoto" type="file" accept="image/*">
+          </label>
+          <label class="btn file-btn">
+            <span aria-hidden="true">📂</span>
+            <span data-i18n="importChar">استيراد ملف شخصية</span>
+            <input id="quickImport" type="file" accept="application/json,.json">
+          </label>
+        </div>
+
+        <div id="quickStatus" class="status-line" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="quickAutoEmbed" class="auto-embed-area"></div>
+    </section>
+
+    <!-- وضع الاستوديو: معالج القصة ٦ خطوات -->
+    <section id="tab-studio" class="panel" role="tabpanel">
+      <div class="panel-head spread">
+        <div>
+          <h2 data-i18n="wizardTitle">معالج القصة ← مقطع (٦ خطوات)</h2>
+          <p class="subtitle" data-i18n="wizardSubtitle">القصة هي المحور، والشخصيات ملحقة بها وتخدمها — ابنِ مشروعك خطوة بخطوة مع تحرير دقيق لكل لقطة.</p>
+        </div>
+        <button id="wizardReset" class="btn subtle sm" type="button" data-i18n="resetWizard">مشروع جديد</button>
+      </div>
+
+      <ol class="stepper" id="wizardSteps" aria-label="Wizard Steps"></ol>
+
+      <div id="wizardBody" class="wizard-body"></div>
+      <div id="wizardSafe" class="safe-box hidden" role="alert"></div>
+
+      <div class="wizard-nav">
+        <button id="wizardBack" class="btn" type="button">
+          <span class="dir-arrow-back" aria-hidden="true">→</span>
+          <span data-i18n="back">رجوع</span>
+        </button>
+        <button id="wizardNext" class="btn primary lg" type="button">
+          <span data-i18n="next">التالي</span>
+          <span class="dir-arrow-next" aria-hidden="true">←</span>
+        </button>
+      </div>
+
+      <div id="wizardStatus" class="status-line" role="status" aria-live="polite"></div>
+      <div id="studioAutoEmbed" class="auto-embed-area"></div>
+    </section>
+
+    <!-- طاقم الشخصيات -->
+    <section id="tab-characters" class="panel" role="tabpanel">
+      <div class="panel-head spread">
+        <div>
+          <h2 data-i18n="roster">طاقم الشخصيات</h2>
+          <p class="subtitle" data-i18n="rosterSubtitle">تُبنى الشخصية مرة واحدة بقفل ثبات وتُستدعى داخل المشاهد بملامح وأزياء ثابتة.</p>
+        </div>
+        <div class="action-bar compact">
+          <button id="addCharBtn" class="btn primary" type="button">
+            <span aria-hidden="true">➕</span>
+            <span data-i18n="addChar">توليد شخصية</span>
+          </button>
+          <label class="btn file-btn">
+            <span aria-hidden="true">📷</span>
+            <span data-i18n="photoChar">تحويل صورة إلى شخصية</span>
+            <input id="rosterPhoto" type="file" accept="image/*">
+          </label>
+          <label class="btn file-btn">
+            <span aria-hidden="true">📂</span>
+            <span data-i18n="importChar">استيراد ملف شخصية</span>
+            <input id="rosterImport" type="file" accept="application/json,.json">
+          </label>
+          <button id="exportRoster" class="btn" type="button">
+            <span aria-hidden="true">⬇️</span>
+            <span data-i18n="exportRoster">تصدير الطاقم</span>
+          </button>
+          <button id="deleteAllChars" class="btn danger" type="button">
+            <span aria-hidden="true">🗑️</span>
+            <span data-i18n="deleteAll">مسح الكل</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="roster" class="cards-grid"></div>
+    </section>
+
+    <!-- طلبات التوليد -->
+    <section id="tab-requests" class="panel" role="tabpanel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="requestsTitle">طلبات التوليد</h2>
+          <p class="subtitle" data-i18n="requestsSubtitle">كل طلب يحتفظ بنسخة مستقلة كاملة من ملفات الشخصيات المختارة.</p>
+        </div>
+      </div>
+      <div id="requestList" class="stack-list"></div>
+    </section>
+
+    <!-- مقاطعي الجاهزة -->
+    <section id="tab-clips" class="panel" role="tabpanel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="clipsTitle">مقاطعك الجاهزة</h2>
+          <p class="subtitle" data-i18n="clipsSubtitle">المقاطع النهائية بالحركة والصوت — قابلة للتشغيل، الحفظ على الجهاز (MP4)، والمشاركة أو النشر المباشر.</p>
+        </div>
+      </div>
+      <div id="clipList" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <!-- نافذة بناء الشخصية: ٤ أوراق مرجعية مرشحة -->
+  <div id="charModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="charModalHeading">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 id="charModalHeading" data-i18n="genCharTitle">بناء شخصية جديدة (٤ أوراق مرجعية مرشحة)</h3>
+        <button id="charModalClose" class="btn ghost icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="form-stack">
+        <div class="field-grid cols-2">
+          <label class="field">
+            <span data-i18n="charName">اسم الشخصية</span>
+            <input id="charName" type="text" data-i18n-ph="charNamePh" placeholder="مثال: ليان">
+          </label>
+          <label class="field">
+            <span data-i18n="charVoice">نبرة الصوت (للمقاطع الناطقة)</span>
+            <input id="charVoice" type="text" data-i18n-ph="charVoicePh" placeholder="مثال: صوت ناعم دافئ وهادئ">
+          </label>
+        </div>
+
+        <label class="field">
+          <span data-i18n="charLook">المظهر والأزياء (الشعر، العيون، الملابس، الإكسسوارات)</span>
+          <textarea id="charLook" rows="3" data-i18n-ph="charLookPh" placeholder="مثال: شعر أسود مربوط بكعكتين مع مشابك زهور صغيرة…"></textarea>
+        </label>
+
+        <label class="field">
+          <span data-i18n="charTraits">السمات والشخصية</span>
+          <input id="charTraits" type="text" data-i18n-ph="charTraitsPh" placeholder="مثال: هادئة، فضولية، واثقة">
+        </label>
+
+        <div class="photo-row">
+          <label class="btn file-btn">
+            <span aria-hidden="true">📷</span>
+            <span data-i18n="pickPhoto">اختيار صورة مرجعية (اختياري)</span>
+            <input id="charPhoto" type="file" accept="image/*">
+          </label>
+          <img id="charPhotoPreview" class="photo-thumb hidden" alt="Reference Photo">
+          <button id="clearCharPhoto" class="btn subtle sm hidden" type="button" data-i18n="clearPhoto">إزالة الصورة</button>
+        </div>
+
+        <div class="action-bar">
+          <button id="genCandidates" class="btn primary lg" type="button">
+            <span aria-hidden="true">🎨</span>
+            <span data-i18n="gen4">توليد ٤ أوراق مرشحة</span>
+          </button>
+        </div>
+
+        <div id="charProgressWrap" class="progress-wrap hidden" aria-hidden="true">
+          <div id="charProgressBar" class="progress-bar"></div>
+        </div>
+        <div id="charStatus" class="status-line" role="status" aria-live="polite"></div>
+
+        <div id="candidates" class="candidates-grid"></div>
+
+        <div class="modal-footer">
+          <button id="saveCandidate" class="btn primary lg hidden" type="button">
+            <span aria-hidden="true">🔒</span>
+            <span data-i18n="saveChosen">حفظ المختارة بقفل الثبات</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة مرجع الأسلوب و١٣ أسلوب أنمي -->
+  <div id="styleModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="styleModalHeading">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h3 id="styleModalHeading" data-i18n="styleModalTitle">مرجع الأسلوب الناعم وجميع أساليب الأنمي (١٣ أسلوباً)</h3>
+        <button id="styleModalClose" class="btn ghost icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="style-hero">
+        <img src="assets/style-reference.jpg" alt="Soft Reference Style Guide" class="style-ref-img">
+        <div class="style-hero-info">
+          <span class="badge done" data-i18n="styleRefBadge">الأسلوب الافتراضي المعتمد</span>
+          <h4 id="styleHeroTitle">أسلوب مرجعي ناعم</h4>
+          <p class="subtitle" data-i18n="styleRefCaption"></p>
+        </div>
+      </div>
+
+      <div id="styleGallery" class="style-gallery"></div>
+    </div>
+  </div>
+
+  <!-- نافذة إعدادات API والتخزين -->
+  <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="apiModalHeading" data-i18n="apiModalTitle">إعدادات التوليد والربط (API)</h3>
+        <button id="apiModalClose" class="btn ghost icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="subtitle" data-i18n="apiModalNote"></p>
+
+      <div class="form-stack">
+        <div class="sub-panel">
+          <h4 data-i18n="videoApiSection">خدمة توليد الفيديو (حركة وصوت)</h4>
+          <label class="field">
+            <span data-i18n="endpointLabel">رابط الـEndpoint</span>
+            <input id="apiVideoEndpoint" type="url" dir="ltr" placeholder="https://api.example.com/v1/video/generations">
+          </label>
+          <div class="field-grid cols-2">
+            <label class="field">
+              <span data-i18n="apiKeyLabel">مفتاح API</span>
+              <input id="apiVideoKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-...">
+            </label>
+            <label class="field">
+              <span data-i18n="modelLabel">اسم النموذج (Model)</span>
+              <input id="apiVideoModel" type="text" dir="ltr" placeholder="video-v1">
+            </label>
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <h4 data-i18n="imageApiSection">خدمة توليد الصور (أوراق الشخصيات المرسومة بالكامل)</h4>
+          <label class="field">
+            <span data-i18n="endpointLabel">رابط الـEndpoint</span>
+            <input id="apiImageEndpoint" type="url" dir="ltr" placeholder="https://api.example.com/v1/images/generations">
+          </label>
+          <div class="field-grid cols-2">
+            <label class="field">
+              <span data-i18n="apiKeyLabel">مفتاح API</span>
+              <input id="apiImageKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-...">
+            </label>
+            <label class="field">
+              <span data-i18n="modelLabel">اسم النموذج (Model)</span>
+              <input id="apiImageModel" type="text" dir="ltr" placeholder="image-v1">
+            </label>
+          </div>
+        </div>
+
+        <p class="hint-sm" id="storageUsageText"></p>
+
+        <div class="action-bar">
+          <button id="saveApiBtn" class="btn primary" type="button" data-i18n="saveApiBtn">حفظ الإعدادات محلياً</button>
+          <button id="clearApiBtn" class="btn subtle" type="button" data-i18n="clearApiBtn">مسح الإعدادات المحلية</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تكبير الأوراق المرجعية -->
+  <div id="lightboxModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card lightbox-card">
+      <div class="modal-head">
+        <h3 id="lightboxTitle"></h3>
+        <button id="lightboxClose" class="btn ghost icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+      <img id="lightboxImg" class="lightbox-img" alt="">
+      <p id="lightboxMeta" class="subtitle"></p>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد مخصصة (متوافقة مع الآيباد) -->
+  <div id="confirmModal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmMessage">
+    <div class="modal-card confirm-card">
+      <p id="confirmMessage" class="confirm-text"></p>
+      <div class="action-bar end">
+        <button id="confirmCancel" class="btn subtle" type="button" data-i18n="cancel">إلغاء</button>
+        <button id="confirmOk" class="btn danger" type="button" data-i18n="confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
