@@ -1,5 +1,5 @@
 // محرك القصة، تفكيك المشاهد، بناء البرومبتات، وإعادة الصياغة الآمنة
-import { getStyleById, CAMERA_FRAMINGS, CAMERA_MOTIONS, LIGHTING_MOODS } from "./i18n.js";
+import { getStyleById, CAMERA_FRAMINGS, CAMERA_MOTIONS, LIGHTING_MOODS } from "./i18n.js?v=3";
 
 const RISKY_REGEX =
   /(طفل|طفلة|أطفال|رضيع|ابني|ابنتي|صغير|صغيرة).{0,45}(يسقط|تسقط|سقوط|يقع|تقع|خطر|حافة|سطح|شرفة|غرق|حريق|نار|ضرب|إصابة|دم|سكين|سلاح|يصدم|دهس)|(يسقط|تسقط|سقوط|يقع|تقع).{0,35}(من السطح|من الشرفة|من الحافة|من المبنى|على الأرض بقوة)|(child|kid|toddler|baby|daughter|son).{0,45}(fall|falling|edge|roof|balcony|danger|hurt|bleed|drown|fire|hit|weapon|crash)|(falls? from (a )?(roof|balcony|cliff|ledge|building))/i;
@@ -161,7 +161,7 @@ export function buildVideoPrompt({
   const lighting = LIGHTING_MOODS.find((l) => l.id === lightingId) || LIGHTING_MOODS[0];
 
   const lines = [
-    `[ANIME VIDEO CLIP — REAL MOTION & AUDIO | ${duration}s | ${aspect}]`,
+    `[2D ANIME VIDEO CLIP — STRICTLY ANIME ANIMATION, NO PHOTOREALISM, NO LIVE-ACTION | REAL MOTION & AUDIO | ${duration}s | ${aspect}]`,
     `Scene Action: ${desc}`,
   ];
   if (location) lines.push(`Environment / Location: ${location}`);

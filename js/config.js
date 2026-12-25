@@ -1,9 +1,9 @@
 // إعدادات التوليد — يضع المالك مفاتيحه هنا بنفسه. لا مفاتيح مدمجة إطلاقاً.
 // Generation config — the owner fills in their own keys. No keys are bundled.
 export const CONFIG = {
-  // خدمة توليد فيديو (مثال: Kling / Runway / أي API متوافق) — فارغ = الطلبات تبقى «قيد الانتظار»
+  // خدمة توليد فيديو أنمي (حركة وصوت) — فارغ = الطلبات تبقى «قيد الانتظار»
   videoApi: { provider: "custom", endpoint: "", apiKey: "", model: "" },
-  // خدمة توليد صور لأوراق الشخصيات المرسومة بالكامل (gemini | openai | custom) — فارغ = معاينات مركّبة داخل المتصفح
+  // خدمة توليد أوراق شخصيات أنمي مرسومة بالكامل (gemini | openai | fal | custom) — فارغ = معاينة أنمي تخطيطية داخل المتصفح
   imageApi: { provider: "gemini", endpoint: "", apiKey: "", model: "gemini-2.5-flash-image" },
 };
 
@@ -27,6 +27,8 @@ export function getEffectiveConfig() {
       ? "gemini-2.5-flash-image"
       : imgProvider === "openai"
       ? "gpt-image-1"
+      : imgProvider === "fal"
+      ? "fal-ai/nano-banana-pro/edit"
       : "";
   return {
     videoApi: {
@@ -87,6 +89,8 @@ export const hasVideoApi = () => {
 export const hasImageApi = () => {
   const c = getEffectiveConfig();
   if (!c.imageApi.apiKey) return false;
-  if (c.imageApi.provider === "gemini" || c.imageApi.provider === "openai") return true;
+  if (c.imageApi.provider === "gemini" || c.imageApi.provider === "openai" || c.imageApi.provider === "fal") {
+    return true;
+  }
   return Boolean(c.imageApi.endpoint);
 };

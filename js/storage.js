@@ -1,5 +1,5 @@
 // إدارة التخزين المحلي: localStorage للحالة وIndexedDB لملفات المقاطع
-import { STYLES } from "./i18n.js";
+import { STYLES } from "./i18n.js?v=3";
 
 const STATE_KEY = "animeStudioAntigravity.v1";
 const DB_NAME = "anime-studio-clips";

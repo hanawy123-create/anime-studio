@@ -6,7 +6,7 @@ import {
   clearRuntimeOverrides,
   hasVideoApi,
   hasImageApi,
-} from "./config.js";
+} from "./config.js?v=3";
 import {
   STYLES,
   CAMERA_FRAMINGS,
@@ -15,7 +15,7 @@ import {
   DICT,
   getStyleById,
   getStyleLabel,
-} from "./i18n.js";
+} from "./i18n.js?v=3";
 import {
   loadState,
   saveState,
@@ -24,18 +24,18 @@ import {
   idbPut,
   idbGet,
   idbDel,
-} from "./storage.js";
+} from "./storage.js?v=3";
 import {
   readPhotoAsDataUrl,
   generateFourCandidateSheets,
   buildCharacterSheetPrompt,
-} from "./sheet-composer.js";
+} from "./sheet-composer.js?v=3";
 import {
   detectSafeRewrite,
   analyzeStory,
   breakdownStoryToScenes,
   buildVideoPrompt,
-} from "./story-engine.js";
+} from "./story-engine.js?v=3";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -1644,10 +1644,11 @@ function syncImageProviderFields() {
   const modelInp = $("#apiImageModel");
   endpointField.classList.toggle("hidden", prov !== "custom");
   hint.classList.toggle("hidden", prov !== "gemini");
-  if (prov === "gemini" && (!modelInp.value.trim() || modelInp.value.trim() === "gpt-image-1")) {
-    modelInp.value = "gemini-2.5-flash-image";
-  } else if (prov === "openai" && (!modelInp.value.trim() || modelInp.value.trim().startsWith("gemini"))) {
-    modelInp.value = "gpt-image-1";
+  const knownDefaults = ["", "gemini-2.5-flash-image", "gpt-image-1", "fal-ai/nano-banana-pro/edit"];
+  if (knownDefaults.includes(modelInp.value.trim())) {
+    if (prov === "gemini") modelInp.value = "gemini-2.5-flash-image";
+    else if (prov === "openai") modelInp.value = "gpt-image-1";
+    else if (prov === "fal") modelInp.value = "fal-ai/nano-banana-pro/edit";
   }
 }
 
