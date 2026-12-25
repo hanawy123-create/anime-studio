@@ -146,6 +146,52 @@ export const LIGHTING_MOODS = [
   { id: "dramatic-rim", ar: "إضاءة حافة درامية", en: "Dramatic rim lighting", prompt: "dramatic backlit rim lighting, bold sculpted shadows, cinematic volumetric atmosphere" },
 ];
 
+export const GENRES = [
+  { id: "auto", ar: "النوع: تلقائي", en: "Genre: Auto" },
+  { id: "family", ar: "عائلي دافئ", en: "Family & Warm" },
+  { id: "fight", ar: "قتال وحركة", en: "Fight & Action" },
+  { id: "adventure", ar: "مغامرة وفانتازيا", en: "Adventure & Fantasy" },
+  { id: "romance", ar: "رومانسي", en: "Romance" },
+  { id: "slice-of-life", ar: "شريحة حياة", en: "Slice of Life" },
+  { id: "thriller", ar: "تشويق وغموض", en: "Thriller & Mystery" },
+];
+
+export const COLOR_MOODS = [
+  { id: "auto", ar: "اللون: تلقائي", en: "Color: Auto" },
+  { id: "calm-soft", ar: "هادئ ناعم", en: "Calm Soft Palette" },
+  { id: "warm-sunset", ar: "غروب دافئ", en: "Warm Sunset" },
+  { id: "neon-night", ar: "ليل نيون", en: "Neon Night" },
+  { id: "pastel-bright", ar: "باستيل مشرق", en: "Bright Pastel" },
+  { id: "cinematic-contrast", ar: "تباين سينمائي", en: "Cinematic Contrast" },
+];
+
+export const TEMPOS = [
+  { id: "auto", ar: "الإيقاع: تلقائي", en: "Tempo: Auto" },
+  { id: "one-take", ar: "لقطة واحدة متصلة", en: "One Take" },
+  { id: "slow-cinematic", ar: "هادئ سينمائي", en: "Slow Cinematic" },
+  { id: "balanced", ar: "متوازن", en: "Balanced" },
+  { id: "fast-cuts", ar: "تقطيع حماسي سريع", en: "Fast Action Cuts" },
+];
+
+export const FPS_OPTIONS = [
+  { id: "24", ar: "24 fps سينمائي", en: "24 fps Cinema" },
+  { id: "18", ar: "18 fps أنمي", en: "18 fps Anime" },
+  { id: "12", ar: "12 fps كلاسيكي", en: "12 fps Classic" },
+  { id: "auto", ar: "تلقائي", en: "Auto" },
+];
+
+export const DIALOGUE_LANGS = [
+  { id: "ar", ar: "الحوار: العربية", en: "Dialogue: Arabic" },
+  { id: "ja", ar: "الحوار: اليابانية", en: "Dialogue: Japanese" },
+  { id: "en", ar: "الحوار: الإنجليزية", en: "Dialogue: English" },
+  { id: "sfx-only", ar: "موسيقى ومؤثرات فقط", en: "Music & SFX Only" },
+];
+
+export const QUALITIES = [
+  { id: "1080p", ar: "1080p HD", en: "1080p HD" },
+  { id: "480p", ar: "480p سريع", en: "480p Fast" },
+];
+
 export const DICT = {
   ar: {
     appTitle: "استوديو الأنمي",
@@ -367,6 +413,51 @@ export const DICT = {
     errBadPhoto: "اختر ملف صورة صالحاً",
     errOpenPhoto: "تعذّر فتح الصورة (ربما HEIC) — حوّلها إلى JPG ثم أعد المحاولة",
     errBadVideo: "⚠️ اختر ملف فيديو صالحاً (مثل MP4 أو WebM)",
+
+    // Anime Studio AI Builder & Elements & AI Director
+    builderHeading: "موجّه الأنمي (Anime Builder)",
+    genreLabel: "النوع",
+    colorMoodLabel: "اللون والمزاج",
+    tempoLabel: "الإيقاع والتقطيع",
+    fpsLabel: "معدل الإطارات",
+    dialogueLangLabel: "لغة الحوار",
+    qualityLabel: "الجودة",
+    versionsLabel: "عدد النسخ",
+    startFrameBtn: "إطار البداية (اختياري)",
+    endFrameBtn: "إطار النهاية (اختياري)",
+    clearFrame: "إزالة",
+    mentionBarLabel: "إدراج عنصر بـ @ (شخصية / مكان / إكسسوار):",
+    mentionEmpty: "أضف شخصية أو مكاناً أو إكسسواراً لاستدعائه فوراً بـ @ داخل المشهد.",
+    subTabChars: "طاقم الشخصيات",
+    subTabElements: "الأماكن والإكسسوارات",
+    addLocationBtn: "إضافة مكان أنمي",
+    addPropBtn: "إضافة إكسسوار أنمي",
+    elModalTitle: "إضافة عنصر عالم أنمي (مكان / إكسسوار)",
+    elKindLabel: "نوع العنصر",
+    elKindLocation: "مكان / خلفية (Location)",
+    elKindProp: "إكسسوار / أداة (Prop)",
+    elNameLabel: "اسم العنصر",
+    elNamePh: "مثال: سطح المدرسة وقت الغروب / سيف النور",
+    elDescLabel: "وصف بصري للأنمي",
+    elDescPh: "مثال: سطح مدرسة ياباني بسياج حديدي وإضاءة شفق ذهبية وسحب ناعمة…",
+    elGenSaveBtn: "توليد وحفظ العنصر",
+    emptyElementsTitle: "لا أماكن أو إكسسوارات بعد",
+    emptyElementsHint: "أضف أماكن وإكسسوارات لعالم قصتك ثم استدعِها بـ @ داخل أي مشهد.",
+    elSavedToast: "✅ حُفظ العنصر في مكتبة العالم — يمكنك استدعاؤه بـ @",
+    elDeletedToast: "حُذف العنصر",
+    confirmDeleteEl: "مسح العنصر «{name}» من المكتبة؟",
+    importScriptBtn: "استيراد نص قصة (.txt)",
+    directorBrainstormBtn: "تطوير القصة بالمخرج الذكي",
+    directorRunning: "جارٍ صياغة القصة بالمخرج الذكي…",
+    directorDoneAi: "✨ صاغ المخرج الذكي (AI) مشاهد القصة بنجاح — راجعها وعدّل ما تشاء",
+    directorDoneLocal: "✨ تم تنظيم فكرتك إلى ٤ مشاهد أنمي مترابطة — اربط مفتاح Gemini/OpenAI لكتابة أعمق بالذكاء الاصطناعي",
+    directorNeedIdea: "⚠️ اكتب فكرة قصيرة على الأقل في صندوق القصة ليطوّرها المخرج الذكي",
+    videoProviderLabel: "مزوّد توليد فيديو الأنمي (حركة وصوت)",
+    vidProviderVeo: "Google Veo (عبر نفس مفتاح Gemini — موصى به)",
+    vidProviderKling: "Fal.ai / Kling Video (حركة أنمي سينمائية)",
+    vidProviderCustom: "رابط API مخصص (Custom REST)",
+    shareKeyLabel: "استخدام نفس مفتاح API الأعلى تلقائياً (مفتاح واحد للصور والفيديو والمخرج الذكي)",
+    veoHint: "مع مفتاح Google Gemini واحد يمكنك تشغيل: المخرج الذكي + أوراق الشخصيات الأنمي + فيديو Veo بالحركة والصوت.",
   },
   en: {
     appTitle: "Anime Studio",
@@ -577,6 +668,50 @@ export const DICT = {
     errBadPhoto: "Please select a valid image file",
     errOpenPhoto: "Could not open image (possibly HEIC) — convert to JPG and try again",
     errBadVideo: "⚠️ Please select a valid video file (e.g. MP4 or WebM)",
+
+    builderHeading: "Anime Builder Controls",
+    genreLabel: "Genre",
+    colorMoodLabel: "Color Mood",
+    tempoLabel: "Tempo / Cuts",
+    fpsLabel: "Frame Rate",
+    dialogueLangLabel: "Dialogue Language",
+    qualityLabel: "Quality",
+    versionsLabel: "Versions",
+    startFrameBtn: "Start Frame (optional)",
+    endFrameBtn: "End Frame (optional)",
+    clearFrame: "Remove",
+    mentionBarLabel: "Insert @ element (Character / Location / Prop):",
+    mentionEmpty: "Add a character, location, or prop to reference it with @ inside your scene.",
+    subTabChars: "Character Cast",
+    subTabElements: "Locations & Props",
+    addLocationBtn: "Add Anime Location",
+    addPropBtn: "Add Anime Prop",
+    elModalTitle: "Add Anime World Element (Location / Prop)",
+    elKindLabel: "Element Type",
+    elKindLocation: "Location / Background",
+    elKindProp: "Prop / Object",
+    elNameLabel: "Element Name",
+    elNamePh: "Example: Sunset School Rooftop / Crystal Blade",
+    elDescLabel: "Visual Anime Description",
+    elDescPh: "Example: Japanese school rooftop with chain-link fence, warm golden dusk clouds…",
+    elGenSaveBtn: "Generate & Save Element",
+    emptyElementsTitle: "No Locations or Props Yet",
+    emptyElementsHint: "Create locations and props for your story world, then tag them with @ in any scene.",
+    elSavedToast: "✅ Element saved to World Library — tag it with @",
+    elDeletedToast: "Element deleted",
+    confirmDeleteEl: "Delete element \"{name}\" from the library?",
+    importScriptBtn: "Import Script (.txt)",
+    directorBrainstormBtn: "Expand Story with AI Director",
+    directorRunning: "AI Director is crafting your anime scenes…",
+    directorDoneAi: "✨ AI Director expanded your story into anime scenes — review and edit freely",
+    directorDoneLocal: "✨ Structured your idea into 4 connected anime beats — add a Gemini/OpenAI key for deeper AI scriptwriting",
+    directorNeedIdea: "⚠️ Write at least a short idea in the story box for AI Director to expand",
+    videoProviderLabel: "Anime Video AI Provider (Motion & Audio)",
+    vidProviderVeo: "Google Veo (via same Gemini key — Recommended)",
+    vidProviderKling: "Fal.ai / Kling Video (Cinematic Anime Motion)",
+    vidProviderCustom: "Custom REST API Endpoint",
+    shareKeyLabel: "Reuse the same API key above automatically (one key for Image, Video & AI Director)",
+    veoHint: "One Google Gemini API key powers AI Director + 2D Anime Character Sheets + Veo Video with Audio.",
   },
 };
 

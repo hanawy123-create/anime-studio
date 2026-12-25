@@ -4,8 +4,8 @@
 // منتصف اليسار: ٣ دراسات رأس أنمي | أسفل اليسار: صدرية أنمي كبيرة مفصّلة
 // أسفل المنتصف: ٣ لقطات تفاصيل وإكسسوارات | أسفل اليمين: شريط ألوان متصل + تفصيلة قماش
 // يدعم Gemini Image API، OpenAI Images (/edits & /generations)، Fal.ai (Kling/Nano-Banana)، أو أي Custom API.
-import { getEffectiveConfig, hasImageApi } from "./config.js?v=3";
-import { getStyleById } from "./i18n.js?v=3";
+import { getEffectiveConfig, hasImageApi } from "./config.js?v=4";
+import { getStyleById } from "./i18n.js?v=4";
 
 export function readPhotoAsDataUrl(file, msgs = {}) {
   return new Promise((resolve, reject) => {
@@ -971,3 +971,73 @@ export async function generateFourCandidateSheets({ name, desc, photoDataUrl, st
   }
   return { sheets: results, viaApi: useApi };
 }
+
+// توليد مرجع أنمي لمكان أو إكسسوار (Locations & Props) — 2D أنمي حصراً بدون أي صور حقيقية
+export async function generateWorldElementArt({ kind = "location", name, desc, styleId }) {
+  const style = getStyleById(styleId);
+  if (hasImageApi()) {
+    const cfg = getEffectiveConfig().imageApi;
+    const prompt =
+      kind === "prop"
+        ? `STRICTLY 2D HAND-DRAWN ANIME PROP DESIGN SHEET on pure white (#FFFFFF) background, NO TEXT, NO PHOTOREALISM. Show front, side, and close-up detail of prop "${name}": ${desc}. Style: ${style.prompt}.`
+        : `STRICTLY 2D HAND-DRAWN ANIME FILM BACKGROUND CONCEPT ART, NO TEXT, NO PHOTOREALISM, NO CHARACTERS. Location "${name}": ${desc}. Style: ${style.prompt}, rich atmospheric perspective and cinematic lighting.`;
+    if (cfg.provider === "gemini") return { image: await generateViaGemini({ cfg, prompt, photoDataUrl: null, styleId }), viaApi: true };
+    if (cfg.provider === "openai") return { image: await generateViaOpenAI({ cfg, prompt, photoDataUrl: null }), viaApi: true };
+    if (cfg.provider === "fal") return { image: await generateViaFal({ cfg, prompt, photoDataUrl: null }), viaApi: true };
+    return { image: await generateViaCustom({ cfg, prompt, photoDataUrl: null }), viaApi: true };
+  }
+
+  // رسم تخطيطي أنمي 2D نظيف داخل المتصفح للمكان أو الإكسسوار (بلا نص)
+  const W = 960, H = 640;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+
+  if (kind === "prop") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#1b1d24";
+    ctx.lineWidth = 3;
+    ctx.fillStyle = style.swatches[1] || "#2dd4bf";
+    ctx.beginPath();
+    ctx.roundRect(260, 160, 440, 300, 36);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = style.swatches[2] || "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(480, 310, 82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(454, 286, 22, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, style.swatches[0] || "#1e293b");
+    g.addColorStop(0.55, style.swatches[3] || "#38bdf8");
+    g.addColorStop(1, style.swatches[1] || "#0f172a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // سحب وأفق أنمي ناعم
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(240, 165, 130, 38, 0, 0, Math.PI * 2);
+    ctx.ellipse(710, 135, 150, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(18, 26, 40, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(0, 440);
+    ctx.quadraticCurveTo(260, 330, 520, 420);
+    ctx.quadraticCurveTo(760, 310, W, 430);
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(12, 18, 28, 0.72)";
+    ctx.fillRect(0, 470, W, H - 470);
+  }
+  return { image: c.toDataURL("image/jpeg", 0.86), viaApi: false };
+}
+

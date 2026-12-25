@@ -6,16 +6,22 @@ import {
   clearRuntimeOverrides,
   hasVideoApi,
   hasImageApi,
-} from "./config.js?v=3";
+} from "./config.js?v=4";
 import {
   STYLES,
   CAMERA_FRAMINGS,
   CAMERA_MOTIONS,
   LIGHTING_MOODS,
+  GENRES,
+  COLOR_MOODS,
+  TEMPOS,
+  FPS_OPTIONS,
+  DIALOGUE_LANGS,
+  QUALITIES,
   DICT,
   getStyleById,
   getStyleLabel,
-} from "./i18n.js?v=3";
+} from "./i18n.js?v=4";
 import {
   loadState,
   saveState,
@@ -24,18 +30,23 @@ import {
   idbPut,
   idbGet,
   idbDel,
-} from "./storage.js?v=3";
+} from "./storage.js?v=4";
 import {
   readPhotoAsDataUrl,
   generateFourCandidateSheets,
   buildCharacterSheetPrompt,
-} from "./sheet-composer.js?v=3";
+  generateWorldElementArt,
+} from "./sheet-composer.js?v=4";
 import {
   detectSafeRewrite,
   analyzeStory,
   breakdownStoryToScenes,
   buildVideoPrompt,
-} from "./story-engine.js?v=3";
+} from "./story-engine.js?v=4";
+import {
+  executeVideoGeneration,
+  brainstormAnimeStory,
+} from "./ai-engine.js?v=4";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -45,6 +56,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 
 let state = loadState();
 let activeVideoUrls = [];
+let quickStartFrameData = null;
+let quickEndFrameData = null;
 
 // ---------- أدوات الترجمة والإشعارات ----------
 const lang = () => (state.settings.lang === "en" ? "en" : "ar");
@@ -144,6 +157,12 @@ function populateSelectOptions() {
   fill("#quickFraming", CAMERA_FRAMINGS);
   fill("#quickMotion", CAMERA_MOTIONS);
   fill("#quickLighting", LIGHTING_MOODS);
+  fill("#quickGenre", GENRES);
+  fill("#quickColorMood", COLOR_MOODS);
+  fill("#quickTempo", TEMPOS);
+  fill("#quickFps", FPS_OPTIONS);
+  fill("#quickDialogueLang", DIALOGUE_LANGS);
+  fill("#quickQuality", QUALITIES);
 }
 
 function updateApiIndicator() {
@@ -156,6 +175,8 @@ function updateApiIndicator() {
 
 function updateTabCounters() {
   $("#countChars").textContent = String(state.characters.length);
+  const elCount = $("#countElements");
+  if (elCount) elCount.textContent = String((state.elements || []).length);
   $("#countRequests").textContent = String(state.requests.length);
   $("#countClips").textContent = String(state.clips.length);
 }
@@ -184,20 +205,41 @@ function snapshotCharacters(characterIds) {
     );
 }
 
+function extractMentionedElements(desc) {
+  const txt = String(desc || "");
+  return (state.elements || [])
+    .filter((el) => txt.includes(`@${el.name}`))
+    .map((el) => JSON.parse(JSON.stringify({ id: el.id, kind: el.kind, name: el.name, desc: el.desc, image: el.image })));
+}
+
 function submitSceneRequest({
   desc,
   audio = "",
   location = "",
   duration = 10,
   aspect = "16:9",
+  quality = "1080p",
+  genreId = "auto",
+  colorMoodId = "auto",
+  tempoId = "auto",
+  fpsId = "24",
+  dialogueLangId = "ar",
   framingId = "medium",
   motionId = "gentle-push",
   lightingId = "soft-studio",
   characterIds = [],
+  startFrame = null,
+  endFrame = null,
   source = "quick",
   analysis = null,
 }) {
-  const copiedChars = snapshotCharacters(characterIds);
+  // تضمين الشخصيات المذكورة بـ @ تلقائياً بالإضافة للمختارة
+  const autoCharIds = state.characters
+    .filter((c) => String(desc || "").includes(`@${c.name}`))
+    .map((c) => c.id);
+  const mergedCharIds = [...new Set([...characterIds, ...autoCharIds])];
+  const copiedChars = snapshotCharacters(mergedCharIds);
+  const copiedElements = extractMentionedElements(desc);
   const continuity = state.settings.autoEmbed ? state.clips.slice(0, 3) : [];
   const prompt = buildVideoPrompt({
     desc,
@@ -205,11 +247,20 @@ function submitSceneRequest({
     location,
     duration,
     aspect,
+    quality,
+    genreId,
+    colorMoodId,
+    tempoId,
+    fpsId,
+    dialogueLangId,
     framingId,
     motionId,
     lightingId,
     styleId: state.settings.style,
     characters: copiedChars,
+    elements: copiedElements,
+    hasStartFrame: Boolean(startFrame),
+    hasEndFrame: Boolean(endFrame),
     analysis,
     continuityClips: continuity,
   });
@@ -221,15 +272,24 @@ function submitSceneRequest({
     location,
     duration: Math.max(3, Math.min(45, Number(duration) || 10)),
     aspect,
+    quality,
+    genre: genreId,
+    colorMood: colorMoodId,
+    tempo: tempoId,
+    fps: fpsId,
+    dialogueLang: dialogueLangId,
     framingId,
     motionId,
     lightingId,
     source,
     style: state.settings.style,
     prompt,
+    startFrame: startFrame || null,
+    endFrame: endFrame || null,
     status: "pending",
     createdAt: new Date().toISOString(),
     characters: copiedChars,
+    elements: copiedElements,
     noteKey: hasVideoApi() ? "" : "reqWaitingNote",
     note: "",
   };
@@ -242,8 +302,7 @@ function submitSceneRequest({
 }
 
 async function runVideoApiForRequest(req) {
-  const cfg = getEffectiveConfig().videoApi;
-  if (!cfg.endpoint || !cfg.apiKey) {
+  if (!hasVideoApi()) {
     req.status = "pending";
     req.noteKey = "reqWaitingNote";
     req.note = "";
@@ -259,36 +318,10 @@ async function runVideoApiForRequest(req) {
   renderRequests();
 
   try {
-    const res = await fetch(cfg.endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cfg.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: cfg.model || undefined,
-        prompt: req.prompt,
-        duration: req.duration,
-        aspect_ratio: req.aspect,
-        characters: req.characters.map((c) => ({
-          name: c.name,
-          look: c.look,
-          traits: c.traits,
-          voice: c.voice,
-          style: c.style,
-          lock: c.lock,
-          sheet: c.sheet,
-          photo: c.photo,
-        })),
-      }),
+    const blob = await executeVideoGeneration(req, (progressText) => {
+      req.note = progressText;
+      renderRequests();
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const videoUrl = data?.video_url || data?.url || data?.output?.[0] || data?.data?.[0]?.url;
-    if (!videoUrl) throw new Error("No video URL returned by API");
-    const vRes = await fetch(videoUrl);
-    if (!vRes.ok) throw new Error(`Video download HTTP ${vRes.status}`);
-    const blob = await vRes.blob();
     await attachClipBlobToRequest(req, blob, `anime-clip-${req.id}.mp4`);
   } catch (err) {
     req.status = "failed";
@@ -1003,6 +1036,107 @@ $("#deleteAllChars").onclick = async () => {
   toast(tr("allCharsDeleted"));
 };
 
+// ---------- إطارات البداية والنهاية + إشارات @ ----------
+function updateFramePreviews() {
+  const sp = $("#quickStartPreview"), sc = $("#clearStartFrame");
+  const ep = $("#quickEndPreview"), ec = $("#clearEndFrame");
+  if (quickStartFrameData) {
+    sp.src = quickStartFrameData;
+    sp.classList.remove("hidden");
+    sc.classList.remove("hidden");
+  } else {
+    sp.removeAttribute("src");
+    sp.classList.add("hidden");
+    sc.classList.add("hidden");
+  }
+  if (quickEndFrameData) {
+    ep.src = quickEndFrameData;
+    ep.classList.remove("hidden");
+    ec.classList.remove("hidden");
+  } else {
+    ep.removeAttribute("src");
+    ep.classList.add("hidden");
+    ec.classList.add("hidden");
+  }
+}
+
+$("#quickStartFrame").onchange = async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    quickStartFrameData = await readPhotoAsDataUrl(f, {
+      errBadPhoto: tr("errBadPhoto"),
+      errReadPhoto: tr("errReadPhoto"),
+      errOpenPhoto: tr("errOpenPhoto"),
+    });
+    updateFramePreviews();
+  } catch (err) {
+    toast(`⚠️ ${err.message}`);
+  }
+};
+$("#clearStartFrame").onclick = () => {
+  quickStartFrameData = null;
+  updateFramePreviews();
+};
+$("#quickEndFrame").onchange = async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    quickEndFrameData = await readPhotoAsDataUrl(f, {
+      errBadPhoto: tr("errBadPhoto"),
+      errReadPhoto: tr("errReadPhoto"),
+      errOpenPhoto: tr("errOpenPhoto"),
+    });
+    updateFramePreviews();
+  } catch (err) {
+    toast(`⚠️ ${err.message}`);
+  }
+};
+$("#clearEndFrame").onclick = () => {
+  quickEndFrameData = null;
+  updateFramePreviews();
+};
+
+function renderMentionChips() {
+  const el = $("#quickMentionChips");
+  if (!el) return;
+  const items = [
+    ...state.characters.map((c) => ({ kind: "char", id: c.id, name: c.name, icon: "👤" })),
+    ...(state.elements || []).map((x) => ({
+      kind: x.kind,
+      id: x.id,
+      name: x.name,
+      icon: x.kind === "prop" ? "🗡️" : "🏞️",
+    })),
+  ];
+  if (!items.length) {
+    el.innerHTML = `<span class="hint-sm">${esc(tr("mentionEmpty"))}</span>`;
+    return;
+  }
+  el.innerHTML = items
+    .map(
+      (it) =>
+        `<button class="mention-chip" type="button" data-mention-name="${esc(it.name)}" data-mention-kind="${esc(
+          it.kind
+        )}" data-mention-id="${esc(it.id)}">${it.icon} @${esc(it.name)}</button>`
+    )
+    .join("");
+  $$("[data-mention-name]").forEach((btn) => {
+    btn.onclick = () => {
+      const ta = $("#quickDesc");
+      const token = `@${btn.dataset.mentionName} `;
+      ta.value = (ta.value ? ta.value.trimEnd() + " " : "") + token;
+      ta.focus();
+      if (btn.dataset.mentionKind === "char") {
+        const cb = $(`#quickChars input[value="${CSS.escape(btn.dataset.mentionId)}"]`);
+        if (cb) cb.checked = true;
+      }
+    };
+  });
+}
+
 // ---------- الوضع السريع ----------
 $("#quickSubmit").onclick = () => {
   const descEl = $("#quickDesc");
@@ -1043,17 +1177,28 @@ $("#quickSubmit").onclick = () => {
   delete safeBox.dataset.bypass;
   safeBox.classList.add("hidden");
 
-  submitSceneRequest({
-    desc,
-    audio: $("#quickAudio").value.trim(),
-    duration: Number($("#quickDuration").value) || 10,
-    aspect: $("#quickAspect").value,
-    framingId: $("#quickFraming").value,
-    motionId: $("#quickMotion").value,
-    lightingId: $("#quickLighting").value,
-    characterIds: getPickedIds("quick"),
-    source: "quick",
-  });
+  const versions = Math.max(1, Math.min(4, Number($("#quickVersions")?.value) || 1));
+  for (let v = 0; v < versions; v++) {
+    submitSceneRequest({
+      desc: versions > 1 ? `${desc} (v${v + 1})` : desc,
+      audio: $("#quickAudio").value.trim(),
+      duration: Number($("#quickDuration").value) || 10,
+      aspect: $("#quickAspect").value,
+      quality: $("#quickQuality")?.value || "1080p",
+      genreId: $("#quickGenre")?.value || "auto",
+      colorMoodId: $("#quickColorMood")?.value || "auto",
+      tempoId: $("#quickTempo")?.value || "auto",
+      fpsId: $("#quickFps")?.value || "24",
+      dialogueLangId: $("#quickDialogueLang")?.value || "ar",
+      framingId: $("#quickFraming").value,
+      motionId: $("#quickMotion").value,
+      lightingId: $("#quickLighting").value,
+      characterIds: getPickedIds("quick"),
+      startFrame: quickStartFrameData,
+      endFrame: quickEndFrameData,
+      source: "quick",
+    });
+  }
 
   setStatus("#quickStatus", hasVideoApi() ? tr("reqSubmittedApi") : tr("reqSubmittedPending"), "success");
   toast(tr("reqAddedToast"));
@@ -1107,11 +1252,54 @@ function renderWizard() {
             </select>
           </label>
         </div>
+        <div class="action-bar compact">
+          <button id="wizDirectorBtn" class="btn sm subtle" type="button">✨ ${esc(tr("directorBrainstormBtn"))}</button>
+          <label class="btn sm subtle file-btn">
+            <span>📄 ${esc(tr("importScriptBtn"))}</span>
+            <input id="wizScriptFile" type="file" accept=".txt,.md,.fountain,text/plain">
+          </label>
+        </div>
         <label class="field">
           <span>${esc(tr("storyTextLabel"))}</span>
           <textarea id="wizStory" rows="6" placeholder="${esc(tr("storyTextPh"))}">${esc(wiz.story || "")}</textarea>
         </label>
       </div>`;
+
+    $("#wizScriptFile").onchange = async (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f) return;
+      const text = (await f.text()).trim();
+      if (text) {
+        $("#wizStory").value = text;
+        if (!$("#wizTitle").value.trim()) $("#wizTitle").value = f.name.replace(/\.[^.]+$/, "");
+        captureWizardStepData();
+        persist();
+      }
+    };
+
+    $("#wizDirectorBtn").onclick = async () => {
+      const idea = $("#wizStory").value.trim() || $("#wizTitle").value.trim();
+      if (!idea) {
+        setStatus("#wizardStatus", tr("directorNeedIdea"), "error");
+        $("#wizStory").focus();
+        return;
+      }
+      const btn = $("#wizDirectorBtn");
+      btn.disabled = true;
+      setStatus("#wizardStatus", tr("directorRunning"));
+      try {
+        const res = await brainstormAnimeStory({ idea, styleId: state.settings.style, lang: lang() });
+        $("#wizStory").value = res.text;
+        captureWizardStepData();
+        persist();
+        setStatus("#wizardStatus", res.viaAi ? tr("directorDoneAi") : tr("directorDoneLocal"), "success");
+      } catch (err) {
+        setStatus("#wizardStatus", tr("errGenFailed", { msg: err.message }), "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
   } else if (wiz.step === 1) {
     if (!wiz.analysis) wiz.analysis = analyzeStory(wiz.story, state.settings.style, l);
     const a = wiz.analysis;
@@ -1636,6 +1824,120 @@ $("#styleModal").onclick = (e) => {
   if (e.target.id === "styleModal") $("#styleModal").classList.add("hidden");
 };
 
+// ---------- مكتبة العالم: الأماكن والإكسسوارات (Locations & Props) ----------
+function switchCharSubtab(mode) {
+  const isEl = mode === "elements";
+  $("#subtabCharsBtn").classList.toggle("active", !isEl);
+  $("#subtabElementsBtn").classList.toggle("active", isEl);
+  $("#subpanelChars").classList.toggle("hidden", isEl);
+  $("#subpanelElements").classList.toggle("hidden", !isEl);
+}
+$("#subtabCharsBtn").onclick = () => switchCharSubtab("chars");
+$("#subtabElementsBtn").onclick = () => switchCharSubtab("elements");
+
+function openElementModal(kind = "location") {
+  $("#elKind").value = kind;
+  $("#elName").value = "";
+  $("#elDesc").value = "";
+  setStatus("#elStatus", "");
+  $("#elModal").classList.remove("hidden");
+  $("#elName").focus();
+}
+$("#addLocationBtn").onclick = () => openElementModal("location");
+$("#addPropBtn").onclick = () => openElementModal("prop");
+$("#elModalClose").onclick = () => $("#elModal").classList.add("hidden");
+$("#elModal").onclick = (e) => {
+  if (e.target.id === "elModal") $("#elModal").classList.add("hidden");
+};
+
+$("#elSaveBtn").onclick = async () => {
+  const kind = $("#elKind").value;
+  const name = $("#elName").value.trim();
+  const desc = $("#elDesc").value.trim();
+  if (!name) {
+    setStatus("#elStatus", tr("errCharName"), "error");
+    $("#elName").focus();
+    return;
+  }
+  const btn = $("#elSaveBtn");
+  btn.disabled = true;
+  setStatus("#elStatus", tr("generatingCandidates"));
+  try {
+    const { image } = await generateWorldElementArt({ kind, name, desc, styleId: state.settings.style });
+    if (!Array.isArray(state.elements)) state.elements = [];
+    state.elements.unshift({
+      id: uid(),
+      kind,
+      name,
+      desc,
+      style: state.settings.style,
+      image,
+      createdAt: new Date().toISOString(),
+    });
+    persist();
+    renderAll();
+    $("#elModal").classList.add("hidden");
+    toast(tr("elSavedToast"));
+  } catch (err) {
+    setStatus("#elStatus", tr("errGenFailed", { msg: err.message }), "error");
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function renderElements() {
+  const grid = $("#elementsGrid");
+  if (!grid) return;
+  const list = state.elements || [];
+  if (!list.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h3>${esc(tr("emptyElementsTitle"))}</h3>
+        <p>${esc(tr("emptyElementsHint"))}</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = list
+    .map(
+      (el) => `
+      <article class="card">
+        <img class="sheet-img" src="${el.image}" alt="${esc(el.name)}" data-zoom-el="${esc(el.id)}">
+        <div>
+          <h3>${el.kind === "prop" ? "🗡️" : "🏞️"} @${esc(el.name)}</h3>
+          ${el.desc ? `<p class="subtitle">${esc(el.desc)}</p>` : ""}
+        </div>
+        <div class="meta-row">
+          <span class="badge">${esc(el.kind === "prop" ? tr("elKindProp") : tr("elKindLocation"))}</span>
+          <span class="badge">${esc(getStyleLabel(el.style, lang()))}</span>
+        </div>
+        <div class="action-bar compact">
+          <button class="btn sm subtle" data-zoom-el="${esc(el.id)}" type="button">🔍 ${esc(tr("viewSheet"))}</button>
+          <button class="btn sm danger" data-del-el="${esc(el.id)}" type="button">🗑️ ${esc(tr("deleteBtn"))}</button>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  $$("[data-zoom-el]").forEach((node) => {
+    node.onclick = () => {
+      const el = (state.elements || []).find((x) => x.id === node.dataset.zoomEl);
+      if (el) openLightbox(el.image, `@${el.name}`, el.desc);
+    };
+  });
+  $$("[data-del-el]").forEach((btn) => {
+    btn.onclick = async () => {
+      const el = (state.elements || []).find((x) => x.id === btn.dataset.delEl);
+      if (!el) return;
+      const ok = await askConfirm(tr("confirmDeleteEl", { name: el.name }));
+      if (!ok) return;
+      state.elements = (state.elements || []).filter((x) => x.id !== el.id);
+      persist();
+      renderAll();
+      toast(tr("elDeletedToast"));
+    };
+  });
+}
+
 // ---------- نافذة إعدادات الـAPI ----------
 function syncImageProviderFields() {
   const prov = $("#apiImageProvider").value;
@@ -1652,21 +1954,40 @@ function syncImageProviderFields() {
   }
 }
 
+function syncVideoProviderFields() {
+  const prov = $("#apiVideoProvider").value;
+  const share = $("#apiVideoShareKey").checked;
+  $("#apiVideoEndpointField").classList.toggle("hidden", prov !== "custom");
+  $("#apiVideoProviderHint").classList.toggle("hidden", prov !== "gemini-veo");
+  $("#apiVideoKeyField").classList.toggle("hidden", share && prov !== "custom");
+  const modelInp = $("#apiVideoModel");
+  const knownDefaults = ["", "veo-2.0-generate-001", "fal-ai/kling-video/v2.1/master/text-to-video"];
+  if (knownDefaults.includes(modelInp.value.trim())) {
+    if (prov === "gemini-veo") modelInp.value = "veo-2.0-generate-001";
+    else if (prov === "fal-kling") modelInp.value = "fal-ai/kling-video/v2.1/master/text-to-video";
+  }
+}
+
 function openApiModal() {
   const cfg = getEffectiveConfig();
-  $("#apiVideoEndpoint").value = cfg.videoApi.endpoint;
-  $("#apiVideoKey").value = cfg.videoApi.apiKey;
-  $("#apiVideoModel").value = cfg.videoApi.model;
   $("#apiImageProvider").value = cfg.imageApi.provider || "gemini";
   $("#apiImageEndpoint").value = cfg.imageApi.endpoint;
   $("#apiImageKey").value = cfg.imageApi.apiKey;
   $("#apiImageModel").value = cfg.imageApi.model;
+  $("#apiVideoProvider").value = cfg.videoApi.provider || "gemini-veo";
+  $("#apiVideoShareKey").checked = cfg.videoApi.shareImageKey !== false;
+  $("#apiVideoEndpoint").value = cfg.videoApi.endpoint;
+  $("#apiVideoKey").value = cfg.videoApi.rawApiKey || "";
+  $("#apiVideoModel").value = cfg.videoApi.model;
   syncImageProviderFields();
+  syncVideoProviderFields();
   $("#storageUsageText").textContent = `${tr("storageInfo")}: ~${estimateLocalStorageKB()} KB`;
   $("#apiModal").classList.remove("hidden");
 }
 
 $("#apiImageProvider").onchange = syncImageProviderFields;
+$("#apiVideoProvider").onchange = syncVideoProviderFields;
+$("#apiVideoShareKey").onchange = syncVideoProviderFields;
 $("#openApiModal").onclick = openApiModal;
 $("#apiModalClose").onclick = () => $("#apiModal").classList.add("hidden");
 $("#apiModal").onclick = (e) => {
@@ -1675,7 +1996,8 @@ $("#apiModal").onclick = (e) => {
 $("#saveApiBtn").onclick = () => {
   saveRuntimeOverrides({
     videoApi: {
-      provider: "custom",
+      provider: $("#apiVideoProvider").value,
+      shareImageKey: $("#apiVideoShareKey").checked,
       endpoint: $("#apiVideoEndpoint").value,
       apiKey: $("#apiVideoKey").value,
       model: $("#apiVideoModel").value,
@@ -1761,18 +2083,22 @@ $("#langToggle").onclick = () => {
 // إغلاق النوافذ بزر Escape
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    ["#charModal", "#styleModal", "#apiModal", "#lightboxModal"].forEach((id) => $(id).classList.add("hidden"));
+    ["#charModal", "#elModal", "#styleModal", "#apiModal", "#lightboxModal"].forEach((id) =>
+      $(id).classList.add("hidden")
+    );
   }
 });
 
 function renderAll() {
   const checkedQuick = getPickedIds("quick");
   renderCharPicker($("#quickChars"), "quick", checkedQuick);
+  renderMentionChips();
   if (state.wizard.step === 2) {
     renderCharPicker($("#wizChars"), "wiz", state.wizard.characterIds || []);
     bindWizCharPicker();
   }
   renderRoster();
+  renderElements();
   renderRequests();
   renderClips();
   updateTabCounters();

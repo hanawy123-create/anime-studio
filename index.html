@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="استوديو الأنمي — برنامج مستقل لصناعة مقاطع أنمي حقيقية بالحركة والصوت بوضع سريع ووضع استوديو من ٦ خطوات وقفل ثبات للشخصيات.">
+  <meta name="description" content="استوديو الأنمي — Anime Studio AI: صناعة مقاطع أنمي حقيقية بالحركة والصوت مع موجّه الأنمي، إشارات @، إطار البداية والنهاية، معالج القصة من ٦ خطوات، والمخرج الذكي.">
   <meta name="theme-color" content="#0f131a">
   <title>استوديو الأنمي — Anime Studio</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232dd4bf'/%3E%3Cpath d='M12 10l10 6-10 6V10z' fill='%23042521'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -76,7 +76,7 @@
   </nav>
 
   <main class="workspace">
-    <!-- الوضع السريع -->
+    <!-- الوضع السريع + Anime Builder -->
     <section id="tab-quick" class="panel active" role="tabpanel">
       <div class="panel-head">
         <div>
@@ -86,6 +86,52 @@
       </div>
 
       <div class="form-stack">
+        <!-- شريط موجّه الأنمي (Anime Builder Controls) -->
+        <div class="builder-bar">
+          <div class="builder-title" data-i18n="builderHeading">موجّه الأنمي (Anime Builder)</div>
+          <div class="builder-grid">
+            <label class="mini-field">
+              <span data-i18n="genreLabel">النوع</span>
+              <select id="quickGenre"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="colorMoodLabel">اللون والمزاج</span>
+              <select id="quickColorMood"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="tempoLabel">الإيقاع والتقطيع</span>
+              <select id="quickTempo"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="fpsLabel">معدل الإطارات</span>
+              <select id="quickFps"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="dialogueLangLabel">لغة الحوار</span>
+              <select id="quickDialogueLang"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="qualityLabel">الجودة</span>
+              <select id="quickQuality"></select>
+            </label>
+            <label class="mini-field">
+              <span data-i18n="versionsLabel">عدد النسخ</span>
+              <select id="quickVersions">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- شريط إشارات @ السريع (شخصيات + أماكن + إكسسوارات) -->
+        <div class="mention-bar">
+          <span class="hint-sm" data-i18n="mentionBarLabel">إدراج عنصر بـ @ (شخصية / مكان / إكسسوار):</span>
+          <div id="quickMentionChips" class="mention-chips"></div>
+        </div>
+
         <label class="field">
           <span data-i18n="sceneDesc">وصف المشهد والحركة</span>
           <textarea id="quickDesc" rows="4" data-i18n-ph="sceneDescPh" placeholder="مثال: شخصية تقف على شرفة مضاءة بنور الغروب…"></textarea>
@@ -95,6 +141,26 @@
           <span data-i18n="audioDesc">الصوت والحوار والموسيقى (اختياري)</span>
           <input id="quickAudio" type="text" data-i18n-ph="audioDescPh" placeholder="مثال: صوت نسيم لطيف، موسيقى بيانو دافئة، حوار قصير…">
         </label>
+
+        <!-- إطارات البداية والنهاية الاختيارية (Start Frame / End Frame) -->
+        <div class="frames-row">
+          <div class="frame-slot">
+            <label class="btn sm subtle file-btn">
+              <span>🖼️ <span data-i18n="startFrameBtn">إطار البداية (اختياري)</span></span>
+              <input id="quickStartFrame" type="file" accept="image/*">
+            </label>
+            <img id="quickStartPreview" class="frame-thumb hidden" alt="Start Frame">
+            <button id="clearStartFrame" class="btn sm ghost hidden" type="button" data-i18n="clearFrame">إزالة</button>
+          </div>
+          <div class="frame-slot">
+            <label class="btn sm subtle file-btn">
+              <span>🏁 <span data-i18n="endFrameBtn">إطار النهاية (اختياري)</span></span>
+              <input id="quickEndFrame" type="file" accept="image/*">
+            </label>
+            <img id="quickEndPreview" class="frame-thumb hidden" alt="End Frame">
+            <button id="clearEndFrame" class="btn sm ghost hidden" type="button" data-i18n="clearFrame">إزالة</button>
+          </div>
+        </div>
 
         <div class="field-grid cols-5">
           <label class="field">
@@ -158,7 +224,7 @@
       <div id="quickAutoEmbed" class="auto-embed-area"></div>
     </section>
 
-    <!-- وضع الاستوديو: معالج القصة ٦ خطوات -->
+    <!-- وضع الاستوديو: معالج القصة ٦ خطوات + المخرج الذكي -->
     <section id="tab-studio" class="panel" role="tabpanel">
       <div class="panel-head spread">
         <div>
@@ -175,12 +241,12 @@
 
       <div class="wizard-nav">
         <button id="wizardBack" class="btn" type="button">
-          <span class="dir-arrow-back" aria-hidden="true">→</span>
+          <span aria-hidden="true">→</span>
           <span data-i18n="back">رجوع</span>
         </button>
         <button id="wizardNext" class="btn primary lg" type="button">
           <span data-i18n="next">التالي</span>
-          <span class="dir-arrow-next" aria-hidden="true">←</span>
+          <span aria-hidden="true">←</span>
         </button>
       </div>
 
@@ -188,14 +254,24 @@
       <div id="studioAutoEmbed" class="auto-embed-area"></div>
     </section>
 
-    <!-- طاقم الشخصيات -->
+    <!-- طاقم الشخصيات ومكتبة العناصر (أماكن وإكسسوارات) -->
     <section id="tab-characters" class="panel" role="tabpanel">
       <div class="panel-head spread">
         <div>
           <h2 data-i18n="roster">طاقم الشخصيات</h2>
           <p class="subtitle" data-i18n="rosterSubtitle">تُبنى الشخصية مرة واحدة بقفل ثبات وتُستدعى داخل المشاهد بملامح وأزياء ثابتة.</p>
         </div>
-        <div class="action-bar compact">
+        <div class="subtabs" role="tablist">
+          <button class="subtab active" id="subtabCharsBtn" type="button" data-i18n="subTabChars">طاقم الشخصيات</button>
+          <button class="subtab" id="subtabElementsBtn" type="button">
+            <span data-i18n="subTabElements">الأماكن والإكسسوارات</span>
+            <span class="count-pill" id="countElements">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="subpanelChars">
+        <div class="action-bar compact" style="margin-bottom:16px;">
           <button id="addCharBtn" class="btn primary" type="button">
             <span aria-hidden="true">➕</span>
             <span data-i18n="addChar">توليد شخصية</span>
@@ -219,9 +295,16 @@
             <span data-i18n="deleteAll">مسح الكل</span>
           </button>
         </div>
+        <div id="roster" class="cards-grid"></div>
       </div>
 
-      <div id="roster" class="cards-grid"></div>
+      <div id="subpanelElements" class="hidden">
+        <div class="action-bar compact" style="margin-bottom:16px;">
+          <button id="addLocationBtn" class="btn primary" type="button">🏞️ <span data-i18n="addLocationBtn">إضافة مكان أنمي</span></button>
+          <button id="addPropBtn" class="btn" type="button">🗡️ <span data-i18n="addPropBtn">إضافة إكسسوار أنمي</span></button>
+        </div>
+        <div id="elementsGrid" class="cards-grid"></div>
+      </div>
     </section>
 
     <!-- طلبات التوليد -->
@@ -303,7 +386,7 @@
           </button>
           <button id="openImageApiQuick" class="btn subtle sm" type="button">
             <span aria-hidden="true">⚙️</span>
-            <span data-i18n="connectImageApiBtn">ربط مفتاح Gemini / OpenAI للرسم الحقيقي</span>
+            <span data-i18n="connectImageApiBtn">ربط مفتاح Gemini / Kling / OpenAI</span>
           </button>
         </div>
 
@@ -320,6 +403,39 @@
             <span data-i18n="saveChosen">حفظ المختارة بقفل الثبات</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة عنصر عالم (مكان / إكسسوار) -->
+  <div id="elModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="elModalHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="elModalHeading" data-i18n="elModalTitle">إضافة عنصر عالم أنمي (مكان / إكسسوار)</h3>
+        <button id="elModalClose" class="btn ghost icon-only" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="form-stack">
+        <div class="field-grid cols-2">
+          <label class="field">
+            <span data-i18n="elKindLabel">نوع العنصر</span>
+            <select id="elKind">
+              <option value="location" data-i18n="elKindLocation">مكان / خلفية (Location)</option>
+              <option value="prop" data-i18n="elKindProp">إكسسوار / أداة (Prop)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="elNameLabel">اسم العنصر</span>
+            <input id="elName" type="text" data-i18n-ph="elNamePh" placeholder="مثال: سطح المدرسة وقت الغروب">
+          </label>
+        </div>
+        <label class="field">
+          <span data-i18n="elDescLabel">وصف بصري للأنمي</span>
+          <textarea id="elDesc" rows="3" data-i18n-ph="elDescPh" placeholder="مثال: سطح مدرسة ياباني بسياج حديدي وإضاءة شفق ذهبية…"></textarea>
+        </label>
+        <div class="action-bar">
+          <button id="elSaveBtn" class="btn primary lg" type="button">✨ <span data-i18n="elGenSaveBtn">توليد وحفظ العنصر</span></button>
+        </div>
+        <div id="elStatus" class="status-line" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>
@@ -345,7 +461,7 @@
     </div>
   </div>
 
-  <!-- نافذة إعدادات API والتخزين -->
+  <!-- نافذة إعدادات محرك الذكاء الاصطناعي والتخزين -->
   <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalHeading">
     <div class="modal-card">
       <div class="modal-head">
@@ -356,9 +472,9 @@
 
       <div class="form-stack">
         <div class="sub-panel">
-          <h4 data-i18n="imageApiSection">خدمة توليد الصور (أوراق الشخصيات المرسومة بالكامل)</h4>
+          <h4 data-i18n="imageApiSection">خدمة توليد أوراق الأنمي والأماكن والإكسسوارات</h4>
           <label class="field">
-            <span data-i18n="imageProviderLabel">مزوّد توليد صور الأوراق</span>
+            <span data-i18n="imageProviderLabel">مزوّد توليد أوراق الأنمي (AI)</span>
             <select id="apiImageProvider">
               <option value="gemini" data-i18n="providerGemini">Google Gemini (موصى به — تحويل الصورة إلى أنمي + مرجع الأسلوب)</option>
               <option value="fal" data-i18n="providerFal">Fal.ai / Kling / Nano-Banana (تحويل الصورة إلى أنمي سينمائي)</option>
@@ -384,19 +500,33 @@
         </div>
 
         <div class="sub-panel">
-          <h4 data-i18n="videoApiSection">خدمة توليد الفيديو (حركة وصوت)</h4>
+          <h4 data-i18n="videoApiSection">خدمة توليد فيديو الأنمي (حركة وصوت)</h4>
           <label class="field">
+            <span data-i18n="videoProviderLabel">مزوّد توليد فيديو الأنمي (حركة وصوت)</span>
+            <select id="apiVideoProvider">
+              <option value="gemini-veo" data-i18n="vidProviderVeo">Google Veo (عبر نفس مفتاح Gemini — موصى به)</option>
+              <option value="fal-kling" data-i18n="vidProviderKling">Fal.ai / Kling Video (حركة أنمي سينمائية)</option>
+              <option value="custom" data-i18n="vidProviderCustom">رابط API مخصص (Custom REST)</option>
+            </select>
+          </label>
+          <p class="hint-sm" id="apiVideoProviderHint" data-i18n="veoHint"></p>
+          <label class="toggle-pill" for="apiVideoShareKey" style="width:fit-content;">
+            <input type="checkbox" id="apiVideoShareKey" checked>
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span data-i18n="shareKeyLabel">استخدام نفس مفتاح API الأعلى تلقائياً</span>
+          </label>
+          <label class="field" id="apiVideoEndpointField">
             <span data-i18n="endpointLabel">رابط الـEndpoint</span>
             <input id="apiVideoEndpoint" type="url" dir="ltr" placeholder="https://api.example.com/v1/video/generations">
           </label>
           <div class="field-grid cols-2">
-            <label class="field">
+            <label class="field" id="apiVideoKeyField">
               <span data-i18n="apiKeyLabel">مفتاح API</span>
-              <input id="apiVideoKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-...">
+              <input id="apiVideoKey" type="password" dir="ltr" autocomplete="off" placeholder="AIza... / fal-key">
             </label>
             <label class="field">
               <span data-i18n="modelLabel">اسم النموذج (Model)</span>
-              <input id="apiVideoModel" type="text" dir="ltr" placeholder="video-v1">
+              <input id="apiVideoModel" type="text" dir="ltr" placeholder="veo-2.0-generate-001">
             </label>
           </div>
         </div>
@@ -435,6 +565,6 @@
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-  <script type="module" src="js/app.js?v=3"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

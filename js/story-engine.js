@@ -1,5 +1,5 @@
 // محرك القصة، تفكيك المشاهد، بناء البرومبتات، وإعادة الصياغة الآمنة
-import { getStyleById, CAMERA_FRAMINGS, CAMERA_MOTIONS, LIGHTING_MOODS } from "./i18n.js?v=3";
+import { getStyleById, CAMERA_FRAMINGS, CAMERA_MOTIONS, LIGHTING_MOODS } from "./i18n.js?v=4";
 
 const RISKY_REGEX =
   /(طفل|طفلة|أطفال|رضيع|ابني|ابنتي|صغير|صغيرة).{0,45}(يسقط|تسقط|سقوط|يقع|تقع|خطر|حافة|سطح|شرفة|غرق|حريق|نار|ضرب|إصابة|دم|سكين|سلاح|يصدم|دهس)|(يسقط|تسقط|سقوط|يقع|تقع).{0,35}(من السطح|من الشرفة|من الحافة|من المبنى|على الأرض بقوة)|(child|kid|toddler|baby|daughter|son).{0,45}(fall|falling|edge|roof|balcony|danger|hurt|bleed|drown|fire|hit|weapon|crash)|(falls? from (a )?(roof|balcony|cliff|ledge|building))/i;
@@ -147,11 +147,20 @@ export function buildVideoPrompt({
   location = "",
   duration = 10,
   aspect = "16:9",
+  quality = "1080p",
+  genreId = "auto",
+  colorMoodId = "auto",
+  tempoId = "auto",
+  fpsId = "24",
+  dialogueLangId = "ar",
   framingId = "medium",
   motionId = "gentle-push",
   lightingId = "soft-studio",
   styleId = "soft-reference",
   characters = [],
+  elements = [],
+  hasStartFrame = false,
+  hasEndFrame = false,
   analysis = null,
   continuityClips = [],
 }) {
@@ -161,25 +170,44 @@ export function buildVideoPrompt({
   const lighting = LIGHTING_MOODS.find((l) => l.id === lightingId) || LIGHTING_MOODS[0];
 
   const lines = [
-    `[2D ANIME VIDEO CLIP — STRICTLY ANIME ANIMATION, NO PHOTOREALISM, NO LIVE-ACTION | REAL MOTION & AUDIO | ${duration}s | ${aspect}]`,
+    `[2D ANIME VIDEO CLIP — STRICTLY HAND-DRAWN ANIME ANIMATION, NO PHOTOREALISM, NO LIVE-ACTION | ${duration}s | ${aspect} | ${quality} | ${fpsId === "auto" ? "24fps" : fpsId + "fps"} | NATIVE AUDIO ON]`,
     `Scene Action: ${desc}`,
   ];
   if (location) lines.push(`Environment / Location: ${location}`);
   lines.push(`Visual Style: ${style.prompt}`);
+  const builderTags = [
+    genreId && genreId !== "auto" ? `Genre: ${genreId}` : "",
+    colorMoodId && colorMoodId !== "auto" ? `Color Mood: ${colorMoodId}` : "",
+    tempoId && tempoId !== "auto" ? `Pacing/Tempo: ${tempoId}` : "",
+    dialogueLangId ? `Dialogue Language: ${dialogueLangId}` : "",
+  ].filter(Boolean);
+  if (builderTags.length) lines.push(`Anime Builder Direction: ${builderTags.join(" | ")}`);
   lines.push(`Camera & Framing: ${framing.prompt}, ${motion.prompt}`);
   lines.push(`Lighting & Shadows: ${lighting.prompt}`);
+  if (hasStartFrame || hasEndFrame) {
+    lines.push(
+      `Keyframe Anchors: ${[hasStartFrame ? "Start Frame locked" : "", hasEndFrame ? "End Frame locked" : ""].filter(Boolean).join(" + ")}`
+    );
+  }
   lines.push(
-    `Motion & Audio: fluid 24fps anime character animation, expressive facial micro-movements, natural hair and cloth physics; audio: ${
-      audio || analysis?.audio || "synchronized natural ambience, subtle anime musical score, and expressive character sound"
+    `Motion & Audio (ALWAYS ON): fluid anime character animation, expressive facial micro-movements, lip-synced speech if speaking, natural hair/cloth physics; audio: ${
+      audio || analysis?.audio || "synchronized natural ambience, anime cinematic score, and expressive character audio"
     }`
   );
   if (analysis?.tone) lines.push(`Story Tone: ${analysis.tone}`);
 
   if (characters.length) {
-    lines.push("Consistency-Locked Characters (use copied identity sheets attached in this request):");
+    lines.push("Consistency-Locked Characters (independent identity sheets copied inside request):");
     characters.forEach((c, idx) => {
       const details = [c.look || c.desc, c.traits, c.voice ? `Voice: ${c.voice}` : ""].filter(Boolean).join("; ");
-      lines.push(`  ${idx + 1}. ${c.name} [LOCKED]: ${details || "Follow attached reference sheet strictly"}`);
+      lines.push(`  ${idx + 1}. @${c.name} [LOCKED]: ${details || "Follow attached reference sheet strictly"}`);
+    });
+  }
+
+  if (elements.length) {
+    lines.push("World Elements (Locations & Props referenced via @):");
+    elements.forEach((el, idx) => {
+      lines.push(`  ${idx + 1}. @${el.name} [${el.kind}]: ${el.desc || "Follow attached reference"}`);
     });
   }
 

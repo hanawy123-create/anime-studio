@@ -1,5 +1,5 @@
 // إدارة التخزين المحلي: localStorage للحالة وIndexedDB لملفات المقاطع
-import { STYLES } from "./i18n.js?v=3";
+import { STYLES } from "./i18n.js?v=4";
 
 const STATE_KEY = "animeStudioAntigravity.v1";
 const DB_NAME = "anime-studio-clips";
@@ -8,6 +8,7 @@ const STORE_NAME = "clips";
 export function createEmptyState() {
   return {
     characters: [],
+    elements: [], // أماكن وإكسسوارات (Locations & Props) يدرجها المشغّل فقط
     requests: [],
     clips: [],
     wizard: {
@@ -37,6 +38,7 @@ export function loadState() {
       ...base,
       ...parsed,
       characters: Array.isArray(parsed.characters) ? parsed.characters : [],
+      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
       requests: Array.isArray(parsed.requests) ? parsed.requests : [],
       clips: Array.isArray(parsed.clips) ? parsed.clips : [],
       wizard: { ...base.wizard, ...(parsed.wizard || {}) },
