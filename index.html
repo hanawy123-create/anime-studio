@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -375,6 +375,10 @@
             <span aria-hidden="true">🎨</span>
             <span data-i18n="gen4">توليد ٤ أوراق مرشحة</span>
           </button>
+          <button id="sendCharToAgy" class="btn" type="button">
+            <span aria-hidden="true">🤖</span>
+            <span data-i18n="sendToAgyChar">نسخ أمر التوليد لـ Antigravity (Kling 4.0)</span>
+          </button>
           <label class="btn file-btn">
             <span aria-hidden="true">🖼️</span>
             <span data-i18n="attachDrawnSheets">إرفاق ورقة جاهزة (١–٤)</span>
@@ -565,6 +569,6 @@
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

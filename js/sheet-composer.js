@@ -4,8 +4,8 @@
 // منتصف اليسار: ٣ دراسات رأس أنمي | أسفل اليسار: صدرية أنمي كبيرة مفصّلة
 // أسفل المنتصف: ٣ لقطات تفاصيل وإكسسوارات | أسفل اليمين: شريط ألوان متصل + تفصيلة قماش
 // يدعم Gemini Image API، OpenAI Images (/edits & /generations)، Fal.ai (Kling/Nano-Banana)، أو أي Custom API.
-import { getEffectiveConfig, hasImageApi } from "./config.js?v=4";
-import { getStyleById } from "./i18n.js?v=4";
+import { getEffectiveConfig, hasImageApi } from "./config.js?v=5";
+import { getStyleById } from "./i18n.js?v=5";
 
 export function readPhotoAsDataUrl(file, msgs = {}) {
   return new Promise((resolve, reject) => {

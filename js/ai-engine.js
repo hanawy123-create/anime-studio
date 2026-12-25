@@ -1,7 +1,7 @@
 // محرك تنفيذ التوليد الحقيقي للفيديو (Google Veo عبر Gemini API، Fal.ai / Kling، أو Custom REST)
 // ومحرّك المخرج الذكي (AI Director) لتوسيع وتحليل القصص عبر Gemini/OpenAI عند توفّر المفتاح
-import { getEffectiveConfig, hasDirectorLlm } from "./config.js?v=4";
-import { getStyleById } from "./i18n.js?v=4";
+import { getEffectiveConfig, hasDirectorLlm } from "./config.js?v=5";
+import { getStyleById } from "./i18n.js?v=5";
 
 function splitDataUrl(dataUrl) {
   const m = String(dataUrl || "").match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);

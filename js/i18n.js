@@ -458,6 +458,11 @@ export const DICT = {
     vidProviderCustom: "رابط API مخصص (Custom REST)",
     shareKeyLabel: "استخدام نفس مفتاح API الأعلى تلقائياً (مفتاح واحد للصور والفيديو والمخرج الذكي)",
     veoHint: "مع مفتاح Google Gemini واحد يمكنك تشغيل: المخرج الذكي + أوراق الشخصيات الأنمي + فيديو Veo بالحركة والصوت.",
+    sendToAgyChar: "نسخ أمر التوليد لـ Antigravity (Kling 4.0)",
+    sendToAgyReq: "تنفيذ عبر Antigravity (Kling 4.5)",
+    exportJobJson: "تصدير حزمة الطلب",
+    agyCmdCopied: "✅ تم نسخ أمر التنفيذ — الصقه مباشرة في محادثة Antigravity للتوليد الفوري عبر Kling 4.5",
+    agyBridgeNote: "لتوليد الأوراق والفيديوهات عبر Antigravity (حساب Kling 4.5 المرتبط لديك): اضغط «تنفيذ عبر Antigravity» لنسخ أمر جاهز والصقه في محادثة Antigravity، ثم أرفق النتيجة هنا.",
   },
   en: {
     appTitle: "Anime Studio",
@@ -712,6 +717,11 @@ export const DICT = {
     vidProviderCustom: "Custom REST API Endpoint",
     shareKeyLabel: "Reuse the same API key above automatically (one key for Image, Video & AI Director)",
     veoHint: "One Google Gemini API key powers AI Director + 2D Anime Character Sheets + Veo Video with Audio.",
+    sendToAgyChar: "Copy Run Command for Antigravity (Kling 4.0)",
+    sendToAgyReq: "Generate via Antigravity (Kling 4.5)",
+    exportJobJson: "Export Job JSON",
+    agyCmdCopied: "✅ Run command copied — paste directly into Antigravity chat to generate with Kling 4.5",
+    agyBridgeNote: "To render real sheets & videos via your connected Antigravity Kling 4.5 account: click \"Generate via Antigravity\", paste the copied command into Antigravity chat, then attach the result here.",
   },
 };
 

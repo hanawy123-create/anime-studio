@@ -6,7 +6,7 @@ import {
   clearRuntimeOverrides,
   hasVideoApi,
   hasImageApi,
-} from "./config.js?v=4";
+} from "./config.js?v=5";
 import {
   STYLES,
   CAMERA_FRAMINGS,
@@ -21,7 +21,7 @@ import {
   DICT,
   getStyleById,
   getStyleLabel,
-} from "./i18n.js?v=4";
+} from "./i18n.js?v=5";
 import {
   loadState,
   saveState,
@@ -30,23 +30,23 @@ import {
   idbPut,
   idbGet,
   idbDel,
-} from "./storage.js?v=4";
+} from "./storage.js?v=5";
 import {
   readPhotoAsDataUrl,
   generateFourCandidateSheets,
   buildCharacterSheetPrompt,
   generateWorldElementArt,
-} from "./sheet-composer.js?v=4";
+} from "./sheet-composer.js?v=5";
 import {
   detectSafeRewrite,
   analyzeStory,
   breakdownStoryToScenes,
   buildVideoPrompt,
-} from "./story-engine.js?v=4";
+} from "./story-engine.js?v=5";
 import {
   executeVideoGeneration,
   brainstormAnimeStory,
-} from "./ai-engine.js?v=4";
+} from "./ai-engine.js?v=5";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -519,11 +519,13 @@ function renderRequests() {
           </details>
 
           <div class="action-bar compact">
+            <button class="btn sm primary" type="button" data-agy-req="${esc(r.id)}">🤖 ${esc(tr("sendToAgyReq"))}</button>
             <label class="btn sm file-btn">
               <span>🎞️ ${esc(tr("attachMp4"))}</span>
               <input type="file" accept="video/*" data-attach-req="${esc(r.id)}">
             </label>
-            ${showRetry ? `<button class="btn sm primary" type="button" data-retry-req="${esc(r.id)}">🔄 ${esc(tr("retryGen"))}</button>` : ""}
+            ${showRetry ? `<button class="btn sm" type="button" data-retry-req="${esc(r.id)}">🔄 ${esc(tr("retryGen"))}</button>` : ""}
+            <button class="btn sm subtle" type="button" data-export-job="${esc(r.id)}">⬇️ ${esc(tr("exportJobJson"))}</button>
             <button class="btn sm subtle" type="button" data-copy-req-prompt="${esc(r.id)}">📋 ${esc(tr("copyPrompt"))}</button>
             <button class="btn sm danger" type="button" data-del-req="${esc(r.id)}">🗑️ ${esc(tr("deleteReq"))}</button>
           </div>
@@ -565,6 +567,42 @@ function renderRequests() {
     btn.onclick = () => {
       const req = state.requests.find((r) => r.id === btn.dataset.retryReq);
       if (req) runVideoApiForRequest(req);
+    };
+  });
+
+  $$("[data-agy-req]").forEach((btn) => {
+    btn.onclick = async () => {
+      const req = state.requests.find((r) => r.id === btn.dataset.agyReq);
+      if (!req) return;
+      const cmd = [
+        "نفّذ طلب الفيديو التالي عبر Kling AI (kling-video-v4_5_preview) بحركة أنمي 2D وصوت حقيقي:",
+        `- المدة: ${req.duration} ثوانٍ | الأبعاد: ${req.aspect} | الجودة: ${req.quality || "1080p"}`,
+        `- الأسلوب: ${getStyleLabel(req.style, "ar")}`,
+        req.characters?.length
+          ? `- الشخصيات المثبّتة: ${req.characters.map((c) => `${c.name} (${c.look || c.desc})`).join(" | ")}`
+          : "",
+        "",
+        req.prompt || req.desc,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      try {
+        await navigator.clipboard.writeText(cmd);
+        toast(tr("agyCmdCopied"));
+      } catch {
+        toast(tr("promptCopied"));
+      }
+    };
+  });
+
+  $$("[data-export-job]").forEach((btn) => {
+    btn.onclick = () => {
+      const req = state.requests.find((r) => r.id === btn.dataset.exportJob);
+      if (!req) return;
+      downloadBlob(
+        new Blob([JSON.stringify(req, null, 2)], { type: "application/json" }),
+        `anime-job-${req.id}.json`
+      );
     };
   });
 
@@ -931,6 +969,35 @@ $("#copySheetPromptBtn").onclick = async () => {
     toast(tr("sheetPromptCopied"));
   } catch {
     setStatus("#charStatus", prompt);
+  }
+};
+
+$("#sendCharToAgy").onclick = async () => {
+  const name = $("#charName").value.trim();
+  const look = $("#charLook").value.trim();
+  const traits = $("#charTraits").value.trim();
+  const voice = $("#charVoice").value.trim();
+  const prompt = buildCharacterSheetPrompt({
+    name,
+    desc: [look, traits, voice].filter(Boolean).join(" — "),
+    styleId: state.settings.style,
+    variantIdx: 0,
+    hasPhoto: Boolean(pendingPhoto),
+  });
+  const cmd = [
+    `نفّذ توليد ٤ أوراق مرجعية أنمي 2D للشخصية «${name || "الشخصية"}» عبر Kling Image 4.0 (kling-image-v4_0) على خلفية بيضاء صافية بلا نص:`,
+    pendingPhoto ? "(سأرفق صورة الشخصية المرجعية مع هذه الرسالة لتحويلها ١٠٠٪ إلى أنمي)" : "",
+    "",
+    prompt,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  try {
+    await navigator.clipboard.writeText(cmd);
+    toast(tr("agyCmdCopied"));
+    setStatus("#charStatus", tr("agyCmdCopied"), "success");
+  } catch {
+    setStatus("#charStatus", cmd);
   }
 };
 
