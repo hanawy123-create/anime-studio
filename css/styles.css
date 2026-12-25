@@ -769,7 +769,7 @@ select:focus {
 
 .sheet-img {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
   background: #ffffff;
   border-radius: var(--radius-sm);
@@ -885,7 +885,7 @@ select:focus {
 
 .copied-item img {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: 6px;
   background: #ffffff;
@@ -1028,7 +1028,7 @@ select:focus {
 
 .candidate img {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   object-fit: contain;
   background: #ffffff;
   border-radius: 8px;

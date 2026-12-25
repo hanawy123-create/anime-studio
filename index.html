@@ -292,6 +292,19 @@
             <span aria-hidden="true">🎨</span>
             <span data-i18n="gen4">توليد ٤ أوراق مرشحة</span>
           </button>
+          <label class="btn file-btn">
+            <span aria-hidden="true">🖼️</span>
+            <span data-i18n="attachDrawnSheets">إرفاق ورقة جاهزة (١–٤)</span>
+            <input id="attachSheetFiles" type="file" accept="image/*" multiple>
+          </label>
+          <button id="copySheetPromptBtn" class="btn subtle" type="button">
+            <span aria-hidden="true">📋</span>
+            <span data-i18n="copySheetPrompt">نسخ برومبت الورقة</span>
+          </button>
+          <button id="openImageApiQuick" class="btn subtle sm" type="button">
+            <span aria-hidden="true">⚙️</span>
+            <span data-i18n="connectImageApiBtn">ربط مفتاح Gemini / OpenAI للرسم الحقيقي</span>
+          </button>
         </div>
 
         <div id="charProgressWrap" class="progress-wrap hidden" aria-hidden="true">
@@ -343,6 +356,33 @@
 
       <div class="form-stack">
         <div class="sub-panel">
+          <h4 data-i18n="imageApiSection">خدمة توليد الصور (أوراق الشخصيات المرسومة بالكامل)</h4>
+          <label class="field">
+            <span data-i18n="imageProviderLabel">مزوّد توليد صور الأوراق</span>
+            <select id="apiImageProvider">
+              <option value="gemini" data-i18n="providerGemini">Google Gemini (موصى به — يدعم تحويل الصورة + مرجع الأسلوب)</option>
+              <option value="openai" data-i18n="providerOpenAI">OpenAI Images (gpt-image-1)</option>
+              <option value="custom" data-i18n="providerCustom">رابط API مخصص (Custom REST)</option>
+            </select>
+          </label>
+          <p class="hint-sm" id="apiImageProviderHint" data-i18n="geminiHint"></p>
+          <label class="field" id="apiImageEndpointField">
+            <span data-i18n="endpointLabel">رابط الـEndpoint</span>
+            <input id="apiImageEndpoint" type="url" dir="ltr" placeholder="https://api.example.com/v1/images/generations">
+          </label>
+          <div class="field-grid cols-2">
+            <label class="field">
+              <span data-i18n="apiKeyLabel">مفتاح API</span>
+              <input id="apiImageKey" type="password" dir="ltr" autocomplete="off" placeholder="AIza... / sk-...">
+            </label>
+            <label class="field">
+              <span data-i18n="modelLabel">اسم النموذج (Model)</span>
+              <input id="apiImageModel" type="text" dir="ltr" placeholder="gemini-2.5-flash-image">
+            </label>
+          </div>
+        </div>
+
+        <div class="sub-panel">
           <h4 data-i18n="videoApiSection">خدمة توليد الفيديو (حركة وصوت)</h4>
           <label class="field">
             <span data-i18n="endpointLabel">رابط الـEndpoint</span>
@@ -356,24 +396,6 @@
             <label class="field">
               <span data-i18n="modelLabel">اسم النموذج (Model)</span>
               <input id="apiVideoModel" type="text" dir="ltr" placeholder="video-v1">
-            </label>
-          </div>
-        </div>
-
-        <div class="sub-panel">
-          <h4 data-i18n="imageApiSection">خدمة توليد الصور (أوراق الشخصيات المرسومة بالكامل)</h4>
-          <label class="field">
-            <span data-i18n="endpointLabel">رابط الـEndpoint</span>
-            <input id="apiImageEndpoint" type="url" dir="ltr" placeholder="https://api.example.com/v1/images/generations">
-          </label>
-          <div class="field-grid cols-2">
-            <label class="field">
-              <span data-i18n="apiKeyLabel">مفتاح API</span>
-              <input id="apiImageKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-...">
-            </label>
-            <label class="field">
-              <span data-i18n="modelLabel">اسم النموذج (Model)</span>
-              <input id="apiImageModel" type="text" dir="ltr" placeholder="image-v1">
             </label>
           </div>
         </div>

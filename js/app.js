@@ -28,6 +28,7 @@ import {
 import {
   readPhotoAsDataUrl,
   generateFourCandidateSheets,
+  buildCharacterSheetPrompt,
 } from "./sheet-composer.js";
 import {
   detectSafeRewrite,
@@ -854,9 +855,64 @@ $("#genCandidates").onclick = async () => {
   }
 };
 
-$("#saveCandidate").onclick = () => {
-  if (chosenCandidate < 0 || !candidateSheets[chosenCandidate]) return;
+$("#attachSheetFiles").onchange = async (e) => {
+  const files = [...(e.target.files || [])].slice(0, 4);
+  e.target.value = "";
+  if (!files.length) return;
+  try {
+    const loaded = [];
+    for (const f of files) {
+      loaded.push(
+        await readPhotoAsDataUrl(f, {
+          errBadPhoto: tr("errBadPhoto"),
+          errReadPhoto: tr("errReadPhoto"),
+          errOpenPhoto: tr("errOpenPhoto"),
+        })
+      );
+    }
+    candidateSheets = loaded;
+    chosenCandidate = 0;
+    renderCandidates();
+    $("#saveCandidate").classList.remove("hidden");
+    setStatus("#charStatus", tr("attachedSheetsReady", { n: loaded.length }), "success");
+    $("#candidates").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (err) {
+    setStatus("#charStatus", `⚠️ ${err.message}`, "error");
+  }
+};
+
+$("#copySheetPromptBtn").onclick = async () => {
   const name = $("#charName").value.trim();
+  const look = $("#charLook").value.trim();
+  const traits = $("#charTraits").value.trim();
+  const voice = $("#charVoice").value.trim();
+  const prompt = buildCharacterSheetPrompt({
+    name,
+    desc: [look, traits, voice].filter(Boolean).join(" — "),
+    styleId: state.settings.style,
+    variantIdx: 0,
+    hasPhoto: Boolean(pendingPhoto),
+  });
+  try {
+    await navigator.clipboard.writeText(prompt);
+    toast(tr("sheetPromptCopied"));
+  } catch {
+    setStatus("#charStatus", prompt);
+  }
+};
+
+$("#openImageApiQuick").onclick = () => {
+  openApiModal();
+};
+
+$("#saveCandidate").onclick = () => {
+  const name = $("#charName").value.trim();
+  if (!name) {
+    setStatus("#charStatus", tr("errCharName"), "error");
+    $("#charName").focus();
+    return;
+  }
+  if (chosenCandidate < 0 || !candidateSheets[chosenCandidate]) return;
   const look = $("#charLook").value.trim();
   const traits = $("#charTraits").value.trim();
   const voice = $("#charVoice").value.trim();
@@ -1581,18 +1637,35 @@ $("#styleModal").onclick = (e) => {
 };
 
 // ---------- نافذة إعدادات الـAPI ----------
+function syncImageProviderFields() {
+  const prov = $("#apiImageProvider").value;
+  const endpointField = $("#apiImageEndpointField");
+  const hint = $("#apiImageProviderHint");
+  const modelInp = $("#apiImageModel");
+  endpointField.classList.toggle("hidden", prov !== "custom");
+  hint.classList.toggle("hidden", prov !== "gemini");
+  if (prov === "gemini" && (!modelInp.value.trim() || modelInp.value.trim() === "gpt-image-1")) {
+    modelInp.value = "gemini-2.5-flash-image";
+  } else if (prov === "openai" && (!modelInp.value.trim() || modelInp.value.trim().startsWith("gemini"))) {
+    modelInp.value = "gpt-image-1";
+  }
+}
+
 function openApiModal() {
   const cfg = getEffectiveConfig();
   $("#apiVideoEndpoint").value = cfg.videoApi.endpoint;
   $("#apiVideoKey").value = cfg.videoApi.apiKey;
   $("#apiVideoModel").value = cfg.videoApi.model;
+  $("#apiImageProvider").value = cfg.imageApi.provider || "gemini";
   $("#apiImageEndpoint").value = cfg.imageApi.endpoint;
   $("#apiImageKey").value = cfg.imageApi.apiKey;
   $("#apiImageModel").value = cfg.imageApi.model;
+  syncImageProviderFields();
   $("#storageUsageText").textContent = `${tr("storageInfo")}: ~${estimateLocalStorageKB()} KB`;
   $("#apiModal").classList.remove("hidden");
 }
 
+$("#apiImageProvider").onchange = syncImageProviderFields;
 $("#openApiModal").onclick = openApiModal;
 $("#apiModalClose").onclick = () => $("#apiModal").classList.add("hidden");
 $("#apiModal").onclick = (e) => {
@@ -1601,11 +1674,13 @@ $("#apiModal").onclick = (e) => {
 $("#saveApiBtn").onclick = () => {
   saveRuntimeOverrides({
     videoApi: {
+      provider: "custom",
       endpoint: $("#apiVideoEndpoint").value,
       apiKey: $("#apiVideoKey").value,
       model: $("#apiVideoModel").value,
     },
     imageApi: {
+      provider: $("#apiImageProvider").value,
       endpoint: $("#apiImageEndpoint").value,
       apiKey: $("#apiImageKey").value,
       model: $("#apiImageModel").value,
